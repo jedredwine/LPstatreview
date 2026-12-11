@@ -70,22 +70,7 @@ library(ggplot2)
 
 # DATA issues encountered by D. Gann for cleaned data 2026-05-16 (J. Sah)
 
-# Inconsistency of habitat names remains
-# non-random PSUs still present -- removed for analysis
-# 
 
-# load PSU shapefile with final approved LS analysis PSUs
-psu_sp <- st_read('./data/spatial/PSU_RS_LS.shp')
-x11()
-psus_region <- ggplot() + 
-  geom_sf(data = psu_sp, aes(fill = Region))
-
-# PSU list
-psu_list <- psu_sp$PSU_N
-length(psu_list)
-
-# save plot
-ggsave("./figures/psus_x_region.jpg", plot = psus_region, width = 4, height = 6, dpi = 400, device = "jpeg")
 # ==============================================================================
 # load ENV data (Jay Sah raw data table (2026-05-16) converted to .csv, column names fixed: no underscores at beginning, changed: WD_mean_cm, Class, EDEN_based_elev_cm CLAJAM_ht_cm)
 loc <- read.csv('./data/processed/C123_Yr1_5_ALL_Plots_locations.csv')
@@ -93,6 +78,10 @@ env <- read.csv('./data/processed/C123_Yr1_5_ALL_Plots_envData.csv')
 head(env)
 nrow(env)
 
+# check location in location files where C1 differs from C2 and C3
+
+
+# check env locations and decide if we can drop columns in this file
 table(is.na(env$X_NAD83))
 table(is.na(env$Y_NAD83))
 table(!is.na(env$EDEN_based_elev_cm))
