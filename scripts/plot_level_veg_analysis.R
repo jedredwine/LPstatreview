@@ -16,16 +16,6 @@ library(Rmisc)
 library(spdep)
 # ==============================================================================
 
-# load PSU shapefile with final approved LS analysis PSUs
-psu_sp <- sf::st_read('./data/spatial/PSU_RS_LS.shp')
-x11()
-psus_region <- ggplot() + 
-  geom_sf(data = psu_sp, aes(fill = Region))
-
-# PSU list
-psu_list <- psu_sp$PSU_N
-psu_list <- psu_list[order(psu_list)]
-length(psu_list)
 # ------------------------------------------------------------------------------
 # load updated PSU data (modified Gann -- removed all PSUs outside of scope)
 psu <- read.csv('./data/processed/C123_Yr1-5_PSU_Sampled.csv')
