@@ -37,7 +37,7 @@ for (psu in unique(env$PSUID)){
     labs(y='Ground Elevation (cm)',fill = "Habitat") +
     theme_minimal()
   
-  ggsave(paste0('./figures/psus_ELE_x_HAB/',psu,'_ele_x_hab.jpg'), plot = psu.ELE.HAB, width = 10, height = 5, dpi = 400, device = "jpeg")
+  ggsave(paste0('./figures/PSU_ELE_x_HAB/',psu,'_ele_x_hab.jpg'), plot = psu.ELE.HAB, width = 10, height = 5, dpi = 400, device = "jpeg")
 }
 
 

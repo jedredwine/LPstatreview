@@ -2,7 +2,7 @@ library(sf)
 library(dplyr)
 
 # 1. Load panels (must be in a projected CRS, e.g., NAD83 UTM Zone 17N / EPSG:26917)
-panels <- st_read("C:/Users/jed_r/Github_repos/LPstatreview/data/spatial/PSU_RS_LS.shp")
+panels <- st_read("./data/spatial/PSU_statrev.shp")   # was C:/.../PSU_RS_LS.shp (53 PSUs, now deleted); run from project root
 
 split_panel <- function(geom, panel_id, nx = 4, ny = 4) {
   # 1. Remove any redundant collinear vertices along edges to isolate the 4 true corners
@@ -93,4 +93,4 @@ subunits_list <- lapply(seq_len(nrow(panels)), function(idx) {
 subunits_sf <- do.call(rbind, subunits_list)
 
 # 3. Export for ArcGIS Pro
-st_write(subunits_sf, "C:/Users/jed_r/Github_repos/LPstatreview/data/spatial/PSU_subunits.shp", delete_dsn = TRUE)
+st_write(subunits_sf, "./data/spatial/PSU_subunits.shp", delete_dsn = TRUE)

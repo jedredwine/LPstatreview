@@ -47,7 +47,7 @@ library(ggplot2)
 ## WORK DATABASE
 
  # load ENV and species %cover data
- sites <- read.csv('./data/processed/C123_Yr1_5_ALL Plots_locations_habs_smpl.csv')
+ sites <- read.csv('./data/processed/C123_Yr1_5_ALL_Plots_locations_habs_smpl.csv')
  sites <- sites[!(is.na(sites$C3_X_NAD83) & is.na(sites$C3_Y_NAD83)), ]
  head(sites)
  nrow(sites)
@@ -87,7 +87,7 @@ library(ggplot2)
  ####database, this code can be replaced by reading in the final dataset
  
 # load PSU shapefile with final approved LS analysis PSUs
-psu_sp <- sf::st_read('./data/spatial/PSU_RS_LS.shp')
+psu_sp <- sf::st_read('./data/spatial/PSU_statrev.shp')
 x11()
 psus_region <- ggplot(psu_sp) + 
   geom_sf(aes(fill = Region)) +
@@ -157,7 +157,7 @@ soi_list <- c('CLAJAM','TYPDOM','ELECEL','NYMODO','NYMAQU','UTRPUR')
 cy_list <- c('C1','C2','C3')
 
 # load plot classification data
-plot_cls <- read.csv('./data/processed/C123_Yr1_5_ALL Plots_locations_habs_smpl.csv')
+plot_cls <- read.csv('./data/processed/C123_Yr1_5_ALL_Plots_locations_habs_smpl.csv')
 #x11();plot(plot_cls)
 head(plot_cls);nrow(plot_cls)
 table(plot_cls$PSU,plot_cls$hab_09)
@@ -297,7 +297,7 @@ if(nrow(soi_PSU_cy) > 5){
 
 
 
-mdata <- cbind(veg_locs_reg$)
+# mdata <- cbind(veg_locs_reg$)   # TODO: unfinished line (commented out so the file parses)
 
 
 

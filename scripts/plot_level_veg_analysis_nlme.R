@@ -1,6 +1,6 @@
 
 
-# File name: vegetation_summary.R
+# File name: plot_level_veg_analysis_nlme.R
 # Author: Dan Gann, with extensive modifications by Jed Redwine
 # email: gannd@fiu.edu, jredwine@fiu.edu
 
@@ -25,7 +25,7 @@ library(glmmTMB)
 # ==============================================================================
 
 # load PSU shapefile with final approved LS analysis PSUs
-psu_sp <- sf::st_read('./data/spatial/PSU_RS_LS.shp')
+psu_sp <- sf::st_read('./data/spatial/PSU_statrev.shp')
 x11()
 psus_region <- ggplot(psu_sp) + 
   geom_sf(aes(fill = Region)) +
@@ -126,7 +126,7 @@ veg_cln <- merge(veg_cln,fnc_tbl,by= "SPCODE", x.all=TRUE)
 # ------------------------------------------------------------------------------
 
 # load plot classification data
-plot_cls <- read.csv('./data/processed/C123_Yr1_5_ALL Plots_locations_habs_smpl.csv')
+plot_cls <- read.csv('./data/processed/C123_Yr1_5_ALL_Plots_locations_habs_smpl.csv')
 #x11();plot(plot_cls)
 head(plot_cls);nrow(plot_cls)
 table(plot_cls$PSU,plot_cls$hab_25)
@@ -630,7 +630,7 @@ ggsave(paste0('./figures/func_hab/Ftype_by_hab_in_RegionXcycle.jpeg'),
        plot = p_region_cyc, width = 15, height = 10, dpi = 400, device = "jpeg")
 
 #####################
-2. Cover by Cluster and Cycle
+# 2. Cover by Cluster and Cycle
 cl_means_cyc <- plot_cov_cyc %>%
   dplyr::group_by(Region, PSU_u, ClusterID, Cl_u, hab_25, FNCODE, Cycle) %>%
   dplyr::summarise(cover = mean(cover), n_plots = dplyr::n(), .groups = "drop") %>%
@@ -832,15 +832,9 @@ dev.off()
 ggsave(file.path(out_dir, "cover_by_cluster.png"),
        p_cluster + facet_wrap(~ Region, ncol = 5),
        width = 12, height = 6, dpi = 300)
-dev.off()
-=======
-ggsave(file.path(out_dir, "cover_by_region.png"),  p_region,  width = 12, height = 6,  dpi = 300)
+if (dev.cur() > 1) dev.off()   # was dev.off(); errored when no device was open
+# cover_by_psu.png was saved only on the discarded side of an old merge; kept here
 ggsave(file.path(out_dir, "cover_by_psu.png"),     p_psu,     width = 8,  height = 12, dpi = 300)
-ggsave(file.path(out_dir, "cover_by_cluster.png"),
-       p_cluster + facet_wrap(~ Region, ncol = 5),
-       width = 12, height = 6, dpi = 300)
-
->>>>>>> 8157609bf5dd06584f01c6847b3ca4a2ef67bf77
 list.files(out_dir)
 
 #DHARMa model checks
@@ -923,7 +917,7 @@ soi <- "CLAJAM"
       print(paste0("FOr ",soi," in ",PSU," and Cycle",cy,", p-value for M-I is:",test_stat$p.value))
     }
   }
-}
+# }   # closes the commented-out "for (PSU in psu_cur)" loop above
 # ------------------------------------------------------------------------------
 # for PSU of interest and species of interest (SOI) plot habitat specific species abundance trends
 for (PSU in psu_cur){

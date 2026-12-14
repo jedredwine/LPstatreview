@@ -1,6 +1,6 @@
 
 
-# File name: vegetation_summary.R
+# File name: plot_level_veg_analysis_jr.R
 # Author: Dan Gann, with extensive modifications by Jed Redwine
 # email: gannd@fiu.edu, jredwine@fiu.edu
 
@@ -18,7 +18,7 @@ library(spdep)
 
 
 # # load PSU shapefile with final approved LS analysis PSUs
-# psu_sp <- sf::st_read('./data/spatial/PSU_RS_LS.shp')
+# psu_sp <- sf::st_read('./data/spatial/PSU_statrev.shp')
 # x11()
 # psus_region_nums <- ggplot(psu_sp) + 
 #   geom_sf(aes(fill = Region)) +
@@ -91,7 +91,7 @@ veg_all <- merge(veg,fnc_tbl,by= "SPCODE", x.all=TRUE)
 # ------------------------------------------------------------------------------
 
 # load plot classification data
-plot_cls <- read.csv('./data/processed/C123_Yr1_5_ALL Plots_locations_habs_smpl.csv')
+plot_cls <- read.csv('./data/processed/C123_Yr1_5_ALL_Plots_locations_habs_smpl.csv')
 #x11();plot(plot_cls)
 head(plot_cls);nrow(plot_cls)
 table(plot_cls$PSU,plot_cls$hab_09)
