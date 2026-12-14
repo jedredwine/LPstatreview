@@ -16,22 +16,23 @@ library(Rmisc)
 library(spdep)
 # ==============================================================================
 
-# load PSU shapefile with final approved LS analysis PSUs
-psu_sp <- sf::st_read('./data/spatial/PSU_RS_LS.shp')
-x11()
-psus_region <- ggplot(psu_sp) + 
-  geom_sf(aes(fill = Region)) +
-  geom_sf_text(aes(label = PSU_N), size = 3) +
-  theme_minimal()
-psus_region # plots the PSUs contained in the valid design and displays PSU number colored by region
 
-ggsave("./figures/psus_x_region_nums.jpg", width = 6, height = 4, units = "in")
+# # load PSU shapefile with final approved LS analysis PSUs
+# psu_sp <- sf::st_read('./data/spatial/PSU_RS_LS.shp')
+# x11()
+# psus_region_nums <- ggplot(psu_sp) + 
+#   geom_sf(aes(fill = Region)) +
+#   geom_sf_text(aes(label = PSU_N), size = 3) +
+#   theme_minimal()
+# psus_region_nums # plots the PSUs contained in the valid design and displays PSU number colored by region
+# 
+# ggsave("./figures/psus_x_region_nums.jpg", width = 6, height = 4, units = "in")
+# 
 
-
-# PSU list
-psu_list <- psu_sp$PSU_N
-psu_list <- psu_list[order(psu_list)]
-length(psu_list)
+# # PSU list
+# psu_list <- psu_sp$PSU_N
+# psu_list <- psu_list[order(psu_list)]
+# length(psu_list)
 
 # ------------------------------------------------------------------------------
 # load updated PSU data (modified Gann -- removed all PSUs outside of scope)

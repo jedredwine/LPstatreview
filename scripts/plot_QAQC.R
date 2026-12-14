@@ -10,7 +10,7 @@ library(dplyr)
 library(ggplot2)
 #-------------------------------------------------------------------------------
 # load data
-psu <- read.csv('./data/processed/LP_R&S_C123_Yr1-5_PSU_Sampled.csv')
+psu <- read.csv('./data/processed/C123_Yr1-5_PSU_Sampled.csv')
 head(psu);nrow(psu)
 #-------------------------------------------------------------------------------
 
@@ -44,14 +44,14 @@ ggsave("./figures/psus_byRegionCycle.jpg", plot = psu.rgn.cycl_plot, width = 4, 
 
 # convert to LF
 psu.plt.rgn.cyc_lf <- psu[,c('PSU_ID','Region','C1_plot_count','C2_plot_count','C3_plot_count')] %>%
+  mutate(across(c(C1_plot_count, C2_plot_count, C3_plot_count),
+                ~ suppressWarnings(as.integer(.x)))) %>%
   pivot_longer(
-    cols = c(C1_plot_count,C2_plot_count,C3_plot_count),
+    cols = c(C1_plot_count, C2_plot_count, C3_plot_count),
     names_to = 'Cycle_VarName',
     values_to = 'plot_count'
   )
 
-# convert plot count from character to integer
-psu.plt.rgn.cyc_lf$plot_count <- as.integer(psu.plt.rgn.cyc_lf$plot_count)
 
 # group data for plotting
 psu.plt.rgn.cyc_lf.plot <- psu.plt.rgn.cyc_lf %>%
@@ -72,16 +72,7 @@ ggsave("./figures/psus_plotCount_byRegionCycle.jpg", plot = psu.plt.rgn.cyc_plt,
 
 # Summarize PSU plot count by Cycle
 
-# convert to LF
-psu.plt.rgn.cyc_lf <- psu[,c('PSU_ID','Region','C1_plot_count','C2_plot_count','C3_plot_count')] %>%
-  pivot_longer(
-    cols = c(C1_plot_count,C2_plot_count,C3_plot_count),
-    names_to = 'Cycle_VarName',
-    values_to = 'plot_count'
-  )
 
-# convert plot count from character to integer
-psu.plt.rgn.cyc_lf$plot_count <- as.integer(psu.plt.rgn.cyc_lf$plot_count)
 
 # plot and save to jpeg
 psu.plt.cyc_plt <- ggplot(psu.plt.rgn.cyc_lf, aes(x=Cycle_VarName,y=PSU_ID, fill=plot_count)) +

@@ -19,7 +19,7 @@ library(ggplot2)
 { 
   # Inconsistency of habitat names
   # -999 for NA
-  # non-random PSUs -- 513 and 220?
+  # non-random PSUs -- 513 and 220? - 220 should be included in stat review
   # plots outside PSUs
   # water depth SD too high for local variability
   
@@ -85,9 +85,10 @@ nrow(env)
 table(is.na(env$X_NAD83))
 table(is.na(env$Y_NAD83))
 table(!is.na(env$EDEN_based_elev_cm))
+table(!is.na(env$PSUID))
 # ------------------------------------------------------------------------------
 # subset plots to final PSU list
-env <- env[env$PSU %in% psu_list,]
+env <- env[env$PSUID %in% psu_keep,]
 
 # check PSUs
 table(env$PSUID)
@@ -131,7 +132,7 @@ plot.coord.sd <- ggplot(coord_test_lf[! is.na(coord_test_lf$value),], aes(x=vari
 ggsave("./figures/plot_coord_sd.jpg", plot = plot.coord.sd, width = 10, height = 5, dpi = 400, device = "jpeg")
 # ----------------------
 # summarize spatial consistency of plots within PSUs
-plot_psu_sp <- st_join(plot_sp,psu_sp,left=TRUE)
+plot_psu_sp <- st_join(plot_sp,psu_statrev,left=TRUE)
 
 # group by PSU and count points
 summary_plot_counts_PSU <- plot_psu_sp %>%
