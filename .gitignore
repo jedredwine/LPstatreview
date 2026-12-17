@@ -2,3 +2,9 @@
 .Rhistory
 .RData
 .Ruserdata
+
+# R temporary workspace files (created if a save is interrupted)
+.RDataTmp*
+
+# ArcGIS lock files
+*.lock

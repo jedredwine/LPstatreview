@@ -1,6 +1,6 @@
 # ==============================================================================
 
-# File Name: env_data_summary.R
+# File Name: env_data_QAQC.R
 # Author: Dan Gann
 # email: gannd@fiu.edu
 
@@ -113,7 +113,7 @@ coord_test <- env %>%
             North_sd = sd(Y_NAD83))
 
 # write summary to csv
-write.csv(coord_test,'./analysis/plot_coordinate_consistency.csv')
+write.csv(coord_test,'./analysis/QAQC/plot_coordinate_consistency.csv')
 # ----------------------
 # convert to longform for plotting
 coord_test_lf <- coord_test[,c('PlotID_New','East_sd','North_sd')] %>%
@@ -141,16 +141,16 @@ summary_plot_counts_PSU <- plot_psu_sp %>%
 print(summary_plot_counts_PSU, n=100)
 
 # write summary to csv
-write.csv(as.data.frame(summary_plot_counts_PSU)[,c("PSU_ID","point_count")],'./analysis/plot_psu_count.csv')
+write.csv(as.data.frame(summary_plot_counts_PSU)[,c("PSU_ID","point_count")],'./analysis/QAQC/plot_psu_count.csv')
 
 # identify plot outside of PSUs & write to file
 non_intersecting_pts <- plot_psu_sp %>% filter(is.na(PSU_ID))
 
 # write summary to csv
-write.csv(as.data.frame(non_intersecting_pts)[,c("C123Merged_EnvSNO","C123_Plot_SNO","PlotID_New","PSUID","Cycle.x","Cycle_Year")],'./analysis/plot_no_psu.csv')
+write.csv(as.data.frame(non_intersecting_pts)[,c("C123Merged_EnvSNO","C123_Plot_SNO","PlotID_New","PSUID","Cycle.x","Cycle_Year")],'./analysis/QAQC/plot_no_psu.csv')
 
 # summarize plots by PSU an Cycle
-write.csv(as.data.frame(table(non_intersecting_pts$PSUID)),'./analysis/plot_no_psu_count.csv')
+write.csv(as.data.frame(table(non_intersecting_pts$PSUID)),'./analysis/QAQC/plot_no_psu_count.csv')
 
 # ----------------------
 # identify plots in wrong PSUs & write to file
@@ -159,8 +159,212 @@ intersecting_pts <- plot_psu_sp %>% filter(!is.na(PSU_ID))
 plot_psu_sp_wrongPSU <- intersecting_pts[intersecting_pts$PSUID != intersecting_pts$PSU_ID,]
 
 # write summary to csv
-write.csv(as.data.frame(plot_psu_sp_wrongPSU)[,c("C123Merged_EnvSNO","C123_Plot_SNO","PlotID_New","PSU.x","PSU.y","Cycle.x","Cycle_Year")],'./analysis/plot_wrong_psu.csv')
+write.csv(as.data.frame(plot_psu_sp_wrongPSU)[,c("C123Merged_EnvSNO","C123_Plot_SNO","PlotID_New","PSU.x","PSU.y","Cycle.x","Cycle_Year")],'./analysis/QAQC/plot_wrong_psu.csv')
 }
+# ==============================================================================
+# SSU-LEVEL QA/QC: fidelity of sampled plot locations to the sampling design
+#   Design: plot (3 per cluster) -> cluster (5 per SSU) -> SSU (16 per PSU) -> PSU
+#   Unit counted: one sampled plot location in one census (Cycle C1, C2, C3)
+#   Outputs (./analysis/QAQC/):
+#     ssu_plot_count_by_cycle.csv       plots physically in each SSU, by cycle (wide)
+#     ssu_plot_count_by_cycle_long.csv  same, long, with designated/correct counts
+#     ssu_fidelity_by_psu_cycle.csv     per PSU and cycle: counts by location status
+#     plot_ssu_exceptions.csv           every plot location not in its correct SSU
+#     plot_ssu_exception_counts.csv     exception counts by status and cycle
+# ==============================================================================
+{
+# ---- settings: edit to match SSU.shp ------------------------------------------
+ssu_file      <- "./data/spatial/SSU.shp"
+ssu_psu_field <- "PSU_ID"   # field in SSU.shp with the PSU ("P006" or 6 both work)
+ssu_id_field  <- "SSU_num"  # field in SSU.shp with the SSU number within the PSU (1-16)
+n_ssu_design  <- 16         # SSUs per PSU in the design
+
+# Designated SSU of each plot, in order of preference:
+#   1. the SSU_num column added to the env data by the location step
+#      (configuration section 8, from the official plot locations workbook)
+#   2. a lookup file with columns PSUID, Cluster, SSU_design (one row per cluster)
+#   3. otherwise, the SSU holding most of the cluster's plot locations
+#      (internal consistency only: flags plots that drifted from their cluster)
+ssu_design_file <- "./data/processed/cluster_ssu_design.csv"
+# -------------------------------------------------------------------------------
+
+if (!exists("psu_statrev")) source("scripts/__configuration.R")
+
+# PSU IDs as "P006" whether stored as "P006", "6" or 6
+std_psu <- function(x) {
+  x <- trimws(as.character(x))
+  ifelse(grepl("^[0-9]+$", x), sprintf("P%03d", suppressWarnings(as.integer(x))), x)
+}
+
+# ---- SSU layer -------------------------------------------------------------------
+ssu_q <- st_read(ssu_file, quiet = TRUE)
+if (is.na(st_crs(ssu_q))) {
+  warning("SSU.shp has no CRS; assuming it matches the PSU layer (EPSG:26917).")
+  st_crs(ssu_q) <- st_crs(psu_statrev)
+} else {
+  ssu_q <- st_transform(ssu_q, st_crs(psu_statrev))
+}
+ssu_q <- ssu_q %>%
+  transmute(SSU_PSU = std_psu(.data[[ssu_psu_field]]),
+            SSU     = as.integer(.data[[ssu_id_field]]))
+ssu_q <- ssu_q[ssu_q$SSU_PSU %in% psu_keep, ]
+
+# check the SSU layer against the design (16 SSUs per PSU)
+ssu_per_psu <- ssu_q %>% st_drop_geometry() %>% count(SSU_PSU, name = "n_SSU")
+print(table(ssu_per_psu$n_SSU))                              # should all be 16
+setdiff(psu_keep, ssu_per_psu$SSU_PSU)                       # PSUs with no SSUs in SSU.shp
+ssu_per_psu[ssu_per_psu$n_SSU != n_ssu_design, ]             # PSUs with too few / many SSUs
+
+# ---- sampled plot locations: one row per plot x cycle ---------------------------
+# C1 records have a blank PlotSamp_YN; "No" = location kept but not sampled
+pv <- env %>%
+  filter(PlotSamp_YN != "No") %>%
+  mutate(Cluster = as.character(Cluster))
+
+pv_sp <- st_as_sf(pv[!is.na(pv$X_NAD83) & !is.na(pv$Y_NAD83), ],
+                  coords = c("X_NAD83", "Y_NAD83"), crs = 26917, remove = FALSE)
+
+# PSU containing each location (PSUs do not overlap)
+psu_hit <- st_intersects(pv_sp, psu_statrev)
+pv_sp$PSU_located <- vapply(psu_hit, function(i) if (length(i)) psu_statrev$PSU_ID[i[1]] else NA_character_, "")
+
+# SSU(s) containing each location; a point on a shared edge touches 2 SSUs
+ssu_key <- paste(ssu_q$SSU_PSU, ssu_q$SSU, sep = "_")
+ssu_hit <- st_intersects(pv_sp, ssu_q)
+pv_sp$n_SSU_hits <- lengths(ssu_hit)
+pv_sp$SSU_hits   <- vapply(ssu_hit, function(i) paste(ssu_key[i], collapse = ";"), "")
+
+pv_loc <- st_drop_geometry(pv_sp)
+
+# ---- designated SSU for each cluster ----------------------------------------------
+first_hit <- function(h) sub(";.*$", "", h)
+if ("SSU_num" %in% names(env)) {
+  # per plot, from the official locations workbook (one value per PlotID_New)
+  ssu_design <- env %>%
+    transmute(PlotID_New, SSU_design = suppressWarnings(as.integer(SSU_num))) %>%
+    distinct(PlotID_New, .keep_all = TRUE) %>%
+    mutate(design_source = ifelse(is.na(SSU_design), "no SSU in workbook", "locations workbook"))
+  message("SSU QAQC: designated SSU from SSU_num (plot locations workbook).")
+} else if (file.exists(ssu_design_file)) {
+  ssu_design <- read.csv(ssu_design_file, colClasses = "character") %>%
+    transmute(PSUID = std_psu(PSUID), Cluster = Cluster,
+              SSU_design = as.integer(SSU_design), design_source = "lookup file")
+} else {
+  ssu_design <- pv_loc %>%
+    filter(n_SSU_hits >= 1) %>%
+    mutate(key = first_hit(SSU_hits),
+           SSU_PSU = sub("_[0-9]+$", "", key),
+           SSU     = as.integer(sub("^.*_", "", key))) %>%
+    filter(SSU_PSU == PSUID) %>%                              # only SSUs of the plot's own PSU
+    count(PSUID, Cluster, SSU) %>%
+    group_by(PSUID, Cluster) %>%
+    mutate(n_tied = sum(n == max(n))) %>%
+    slice_max(n, n = 1, with_ties = FALSE) %>%
+    ungroup() %>%
+    transmute(PSUID, Cluster, SSU_design = SSU,
+              design_source = ifelse(n_tied > 1, "majority (tie)", "majority"))
+  message("No ", ssu_design_file, ": designated SSU = SSU holding most of each cluster's plot locations.")
+}
+
+# ---- classify each sampled plot location -------------------------------------------
+pv_all <- pv %>%
+  left_join(pv_loc[, c("C123Merged_EnvSNO", "PSU_located", "n_SSU_hits", "SSU_hits")],
+            by = "C123Merged_EnvSNO") %>%
+  left_join(ssu_design,                                   # per plot, or per PSU x cluster
+            by = if ("PlotID_New" %in% names(ssu_design)) "PlotID_New" else c("PSUID", "Cluster")) %>%
+  mutate(
+    design_key = paste(PSUID, SSU_design, sep = "_"),
+    # on a shared edge, use the designated SSU if it is one of the SSUs touched
+    SSU_key = ifelse(!is.na(n_SSU_hits) & n_SSU_hits > 1 &
+                       mapply(function(h, k) k %in% strsplit(h, ";")[[1]], SSU_hits, design_key),
+                     design_key, first_hit(SSU_hits)),
+    SSU_key     = ifelse(SSU_key == "", NA, SSU_key),
+    SSU_PSU     = sub("_[0-9]+$", "", SSU_key),
+    SSU_located = suppressWarnings(as.integer(sub("^.*_", "", SSU_key))),
+    status = case_when(
+      is.na(X_NAD83) | is.na(Y_NAD83)  ~ "no coordinates",
+      is.na(PSU_located)               ~ "outside PSU",
+      PSU_located != PSUID             ~ "in another PSU",
+      is.na(SSU_located)               ~ "in PSU, outside SSUs",
+      SSU_PSU != PSUID                 ~ "in SSU of another PSU",
+      is.na(SSU_design)                ~ "no designated SSU",
+      SSU_located != SSU_design        ~ "wrong SSU",
+      TRUE                             ~ "correct SSU"),
+    on_SSU_edge = !is.na(n_SSU_hits) & n_SSU_hits > 1
+  )
+
+status_levels <- c("correct SSU", "wrong SSU", "in SSU of another PSU", "in PSU, outside SSUs",
+                   "in another PSU", "outside PSU", "no coordinates", "no designated SSU")
+pv_all$status <- factor(pv_all$status, levels = status_levels)
+
+# overall check: every sampled plot location is counted once
+table(pv_all$status, pv_all$Cycle, useNA = "ifany")
+
+# ---- Table 1: plots physically within each SSU, by cycle ------------------------
+# every SSU of every retained PSU is listed, including SSUs with no plots
+ssu_grid <- tidyr::expand_grid(st_drop_geometry(ssu_q), Cycle = sort(unique(pv_all$Cycle)))
+
+ssu_counts_long <- ssu_grid %>%
+  left_join(pv_all %>% filter(!is.na(SSU_located)) %>%
+              count(SSU_PSU, SSU = SSU_located, Cycle, name = "n_located"),
+            by = c("SSU_PSU", "SSU", "Cycle")) %>%
+  left_join(pv_all %>% filter(!is.na(SSU_design)) %>%
+              count(SSU_PSU = PSUID, SSU = SSU_design, Cycle, name = "n_designated"),
+            by = c("SSU_PSU", "SSU", "Cycle")) %>%
+  left_join(pv_all %>% filter(status == "correct SSU") %>%
+              count(SSU_PSU = PSUID, SSU = SSU_design, Cycle, name = "n_correct"),
+            by = c("SSU_PSU", "SSU", "Cycle")) %>%
+  mutate(across(c(n_located, n_designated, n_correct), ~ tidyr::replace_na(.x, 0L))) %>%
+  rename(PSUID = SSU_PSU) %>%
+  arrange(PSUID, SSU, Cycle)
+
+ssu_counts_wide <- ssu_counts_long %>%
+  select(PSUID, SSU, Cycle, n_located) %>%
+  pivot_wider(names_from = Cycle, values_from = n_located, names_prefix = "plots_")
+
+write.csv(ssu_counts_long, './analysis/QAQC/ssu_plot_count_by_cycle_long.csv', row.names = FALSE)
+write.csv(ssu_counts_wide, './analysis/QAQC/ssu_plot_count_by_cycle.csv',      row.names = FALSE)
+
+# ---- Table 2: fidelity summary per PSU and cycle -----------------------------------
+ssu_fidelity <- pv_all %>%
+  count(PSUID, Cycle, status, .drop = FALSE) %>%
+  filter(PSUID %in% psu_keep) %>%
+  pivot_wider(names_from = status, values_from = n, values_fill = 0) %>%
+  left_join(pv_all %>% filter(!is.na(SSU_located), SSU_PSU == PSUID) %>%
+              group_by(PSUID, Cycle) %>% summarise(n_SSU_with_plots = n_distinct(SSU_located), .groups = "drop"),
+            by = c("PSUID", "Cycle")) %>%
+  mutate(n_SSU_with_plots = tidyr::replace_na(n_SSU_with_plots, 0L),
+         n_sampled   = rowSums(across(any_of(status_levels))),
+         pct_correct = round(100 * `correct SSU` / n_sampled, 1)) %>%
+  relocate(PSUID, Cycle, n_sampled, pct_correct, n_SSU_with_plots) %>%
+  arrange(PSUID, Cycle)
+
+write.csv(ssu_fidelity, './analysis/QAQC/ssu_fidelity_by_psu_cycle.csv', row.names = FALSE)
+
+# ---- Table 3: plot locations not in their correct SSU ------------------------------
+plot_ssu_exceptions <- pv_all %>%
+  filter(status != "correct SSU") %>%
+  select(C123Merged_EnvSNO, C123_Plot_SNO, PlotID_New, PSUID, Cluster, Plot_Pt, Cycle, Cycle_Year,
+         X_NAD83, Y_NAD83, status, PSU_located, SSU_design, SSU_PSU, SSU_located,
+         on_SSU_edge, design_source) %>%
+  arrange(PSUID, Cluster, Plot_Pt, Cycle)
+
+write.csv(plot_ssu_exceptions, './analysis/QAQC/plot_ssu_exceptions.csv', row.names = FALSE)
+
+# ---- Table 4: exception counts by status and cycle ----------------------------------
+plot_ssu_exception_counts <- pv_all %>%
+  count(status, Cycle) %>%
+  pivot_wider(names_from = Cycle, values_from = n, values_fill = 0) %>%
+  mutate(Total = rowSums(across(-status)))
+
+print(plot_ssu_exception_counts)
+write.csv(plot_ssu_exception_counts, './analysis/QAQC/plot_ssu_exception_counts.csv', row.names = FALSE)
+
+# not-sampled locations (PlotSamp_YN == "No"), excluded above, for reference
+table(env$PlotSamp_YN == "No", env$Cycle)
+}
+# ------------------------------------------------------------------------------
+
 # ------------------------------------------------------------------------------
 
 # Water Depth QA/QC
@@ -180,7 +384,7 @@ ele_test <- env %>%
             ele_range = max(EDEN_based_elev_cm, na.rm = TRUE) - min(EDEN_based_elev_cm, na.rm = TRUE))
 # ----------------------
 # write summary to csv
-write.csv(ele_test,'./analysis/plot_elevation_consistency.csv')
+write.csv(ele_test,'./analysis/QAQC/plot_elevation_consistency.csv')
 # ----------------------
 # plot standard deviations
 plot.elev.sd <- ggplot(ele_test[!is.na(ele_test$ele_sd),], aes(x='',y=ele_sd)) +
@@ -206,7 +410,7 @@ ele_test_c23 <- env[env$Cycle == "C2" | env$Cycle == "C3",] %>%
             ele_range = max(EDEN_based_elev_cm, na.rm = TRUE) - min(EDEN_based_elev_cm, na.rm = TRUE))
 # ----------------------
 # write summary to csv
-write.csv(ele_test_c23,'./analysis/plot_elevation_consistency_C2C3.csv')
+write.csv(ele_test_c23,'./analysis/QAQC/plot_elevation_consistency_C2C3.csv')
 # ----------------------
 # plot standard deviations
 plot.elev.c2c3.sd <- ggplot(ele_test_c23[!is.na(ele_test_c23$ele_sd),], aes(x='',y=ele_sd)) +
@@ -243,7 +447,7 @@ for (psu in unique(env$PSUID)){
     labs(y='Ground Elevation (cm)',fill = "Habitat") +
     theme_minimal()
   
-  ggsave(paste0('./figures/psus_ELE_x_HAB/',psu,'_ele_x_hab.jpg'), plot = psu.ELE.HAB, width = 10, height = 5, dpi = 400, device = "jpeg")
+  ggsave(paste0('./figures/PSU_ELE_x_HAB/',psu,'_ele_x_hab.jpg'), plot = psu.ELE.HAB, width = 10, height = 5, dpi = 400, device = "jpeg")
 }
 
 
