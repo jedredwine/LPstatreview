@@ -39,13 +39,13 @@ library(permute)
 # ======================================================================
 # 3. DEFINE FILE PATHS
 # ======================================================================
-base_dir <- "C:/Users/druge/Dropbox/PROJECTS/GitHub/FIU/LPstatreview"
-species_file <- file.path("C:/Users/druge/Dropbox/PROJECTS/GitHub/FIU/LPstatreview/data/processed")
+base_dir <- "."   # run from the project root (open LPstatReview.Rproj)
+species_file <- file.path(base_dir, "data/processed")
 region_file <- file.path(base_dir, "data/raw_data/",
                          "1. PSU Sampled_C1, C2 & C3, Scheudled-C4.xlsx")
 
 habitat_file <- file.path(base_dir, "data/processed",
-                          "C123_Yr1_5_ALL Plots_locations_habs.csv")
+                          "C123_Yr1_5_ALL_Plots_locations_habs_smpl.csv")
 
 output_dir <- file.path(base_dir,
                         "analysis/Indicator_Species_Analysis")
@@ -56,7 +56,7 @@ dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
 # ================================================================
 # 3. LOAD SPECIES COVER DATA
 # ================================================================
-c2_cover <- read.csv("C:/Users/druge/Dropbox/PROJECTS/GitHub/FIU/LPstatreview/data/processed/C123_Yr1_5_ALL_SppCover_Final.csv", header = TRUE)
+c2_cover <- read.csv(file.path(base_dir, "data/processed/C123_Yr1_5_ALL_SppCover_Final.csv"), header = TRUE)
 
 # Keep c2 species
 c2_cover <- subset(c2_cover, Cycle == "C2")
@@ -64,7 +64,7 @@ c2_cover <- subset(c2_cover, select = c("PlotID", "SPCODE", "Cover"))
 
 
 ### Get PSU from another file
-PSUs <- read.csv("C:/Users/druge/Dropbox/PROJECTS/GitHub/FIU/LPstatreview/data/processed/C123_Yr1_5_ALL Plots_envData.csv", header = TRUE)
+PSUs <- read.csv(file.path(base_dir, "data/processed/C123_Yr1_5_ALL_Plots_envData.csv"), header = TRUE)
 
 PSUs <- subset(PSUs, select = c("PlotID_New", "PSU"))
 

@@ -1,6 +1,6 @@
 
 
-# File name: vegetation_summary.R
+# File name: plot_level_veg_analysis_prep.R
 # Author: Dan Gann
 # email: gannd@fiu.edu
 

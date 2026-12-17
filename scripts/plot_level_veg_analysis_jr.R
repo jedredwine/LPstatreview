@@ -1,6 +1,6 @@
 
 
-# File name: vegetation_summary.R
+# File name: plot_level_veg_analysis_jr.R
 # Author: Dan Gann, with extensive modifications by Jed Redwine
 # email: gannd@fiu.edu, jredwine@fiu.edu
 
@@ -16,22 +16,23 @@ library(Rmisc)
 library(spdep)
 # ==============================================================================
 
-# load PSU shapefile with final approved LS analysis PSUs
-psu_sp <- sf::st_read('./data/spatial/PSU_RS_LS.shp')
-x11()
-psus_region <- ggplot(psu_sp) + 
-  geom_sf(aes(fill = Region)) +
-  geom_sf_text(aes(label = PSU_N), size = 3) +
-  theme_minimal()
-psus_region # plots the PSUs contained in the valid design and displays PSU number colored by region
 
-ggsave("./figures/psus_x_region_nums.jpg", width = 6, height = 4, units = "in")
+# # load PSU shapefile with final approved LS analysis PSUs
+# psu_sp <- sf::st_read('./data/spatial/PSU_statrev.shp')
+# x11()
+# psus_region_nums <- ggplot(psu_sp) + 
+#   geom_sf(aes(fill = Region)) +
+#   geom_sf_text(aes(label = PSU_N), size = 3) +
+#   theme_minimal()
+# psus_region_nums # plots the PSUs contained in the valid design and displays PSU number colored by region
+# 
+# ggsave("./figures/psus_x_region_nums.jpg", width = 6, height = 4, units = "in")
+# 
 
-
-# PSU list
-psu_list <- psu_sp$PSU_N
-psu_list <- psu_list[order(psu_list)]
-length(psu_list)
+# # PSU list
+# psu_list <- psu_sp$PSU_N
+# psu_list <- psu_list[order(psu_list)]
+# length(psu_list)
 
 # ------------------------------------------------------------------------------
 # load updated PSU data (modified Gann -- removed all PSUs outside of scope)
@@ -90,7 +91,7 @@ veg_all <- merge(veg,fnc_tbl,by= "SPCODE", x.all=TRUE)
 # ------------------------------------------------------------------------------
 
 # load plot classification data
-plot_cls <- read.csv('./data/processed/C123_Yr1_5_ALL Plots_locations_habs_smpl.csv')
+plot_cls <- read.csv('./data/processed/C123_Yr1_5_ALL_Plots_locations_habs_smpl.csv')
 #x11();plot(plot_cls)
 head(plot_cls);nrow(plot_cls)
 table(plot_cls$PSU,plot_cls$hab_09)

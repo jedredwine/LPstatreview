@@ -39,33 +39,14 @@ library(permute)
 # ======================================================================
 # 3. DEFINE FILE PATHS
 # ======================================================================
-base_dir <- "C:/Users/druge/Dropbox/PROJECTS/GitHub/FIU/LPstatreview"
-species_file <- file.path("C:/Users/druge/Dropbox/PROJECTS/GitHub/FIU/LPstatreview/data/processed")
+base_dir <- "."   # run from the project root (open LPstatReview.Rproj)
+species_file <- file.path(base_dir, "data/processed")
 region_file <- file.path(base_dir, "data/raw_data/",
                          "1. PSU Sampled_C1, C2 & C3, Scheudled-C4.xlsx")
 
 habitat_file <- file.path(base_dir, "data/processed",
-                          "C123_Yr1_5_ALL Plots_locations_habs.csv")
+                          "C123_Yr1_5_ALL_Plots_locations_habs_smpl.csv")
 
-<<<<<<< HEAD
-species_file <- file.path(base_dir,
-                          "c1spp.cover.csv")
-
-region_file <- file.path(base_dir,
-                         "LPstatreview/data/Raw Vegetation Data",
-                         "1. PSU Sampled_C1, C2 & C3, Scheudled-C4.xlsx")
-
-habitat_file <- file.path(base_dir,
-                          "LPstatreview/data/processed",
-                          "C123_Yr1_5_ALL Plots_locations_habs.csv")
-
-output_dir <- file.path(base_dir,
-                        "Results_Tables/C1")
-
-# Create output folder if it does not already exist
-dir.create(output_dir, recursive = TRUE,
-           showWarnings = FALSE)
-=======
 output_dir <- file.path(base_dir,
                         "analysis/Indicator_Species_Analysis")
 
@@ -75,14 +56,14 @@ dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
 # ================================================================
 # 3. LOAD SPECIES COVER DATA
 # ================================================================
-c1_cover <- read.csv("C:/Users/druge/Dropbox/PROJECTS/GitHub/FIU/LPstatreview/data/processed/C123_Yr1_5_ALL_SppCover_Final.csv", header = TRUE)
+c1_cover <- read.csv(file.path(base_dir, "data/processed/C123_Yr1_5_ALL_SppCover_Final.csv"), header = TRUE)
 
 # Keep c1 species
 c1_cover <- subset(c1_cover, Cycle == "C1")
 c1_cover <- subset(c1_cover, select = c("PlotID", "SPCODE", "Cover"))
 
 ### Get PSU from another file
-PSUs <- read.csv("C:/Users/druge/Dropbox/PROJECTS/GitHub/FIU/LPstatreview/data/processed/C123_Yr1_5_ALL Plots_envData.csv", header = TRUE)
+PSUs <- read.csv(file.path(base_dir, "data/processed/C123_Yr1_5_ALL_Plots_envData.csv"), header = TRUE)
 
 PSUs <- subset(PSUs, select = c("PlotID_New", "PSU"))
 
@@ -114,7 +95,6 @@ c1_species_matrix <- dcast(c1_cover, PSU + PlotID ~ Species, value.var = "Cover"
 # View column names
 colnames(c1_species_matrix)
 
->>>>>>> beee0f12a3164e8a92916d4c88eb914b608b8631
 
 # ================================================================
 # 5. LOAD REGION INFORMATION
@@ -122,11 +102,7 @@ colnames(c1_species_matrix)
 regions <- read_excel(region_file, sheet = "PSU_C1-4 Sampled, C4-Scheduled",
                       col_types = "text")
 
-<<<<<<< HEAD
-c1spp.cover <- read.csv(species_file, header = TRUE)
-=======
 regions <- regions %>% select(PSU = `PSU...1`, Region) %>% distinct()
->>>>>>> beee0f12a3164e8a92916d4c88eb914b608b8631
 
 # Make sure PSU has the same data type
 c1_species_matrix$PSU <- as.character(c1_species_matrix$PSU)
@@ -142,16 +118,6 @@ c1_species_matrix <- c1_species_matrix %>% left_join(regions, by = "PSU")
 # ================================================================
 habitat_raw <- read.csv(habitat_file, header = TRUE)
 
-<<<<<<< HEAD
-# ======================================================================
-# 5. CREATE SPECIES-BY-PLOT MATRIX
-# ======================================================================
-
-c1.spp.matrix <- dcast(c1spp.cover,
-                       PSU + PlotID ~ Species,
-                       value.var = "Cover",
-                       fun.aggregate = sum)
-=======
 
 # ================================================================
 # 8. CREATE FINAL HABITAT VARIABLE
@@ -167,7 +133,6 @@ habitat <- habitat_raw %>% transmute(PlotID = PlotID_New, PSU = as.character(PSU
 # ================================================================
 analysis_data <- habitat %>% inner_join(c1_species_matrix,
                                         by = c("PlotID", "PSU"))
->>>>>>> beee0f12a3164e8a92916d4c88eb914b608b8631
 
 # ================================================================
 # 10. REMOVE RECORDS MISSING ESSENTIAL METADATA
@@ -193,45 +158,21 @@ if (anyDuplicated(analysis_data$RowID) > 0) {
 
 rownames(analysis_data) <- analysis_data$RowID
 
-<<<<<<< HEAD
-# ======================================================================
-# 6. CLEAN SPECIES NAMES
-# ======================================================================
-
-# Remove leading "X" added by R to some species names
-names(c1.spp.matrix) <- sub("^X",
-                            "",
-                            names(c1.spp.matrix))
-=======
 
 # ================================================================
 # 12. SEPARATE METADATA AND SPECIES DATA
 # ================================================================
 Plotdata <- analysis_data %>% select(RowID, PlotID, PSU, habitat, Region)
 rownames(Plotdata) <- Plotdata$RowID
->>>>>>> beee0f12a3164e8a92916d4c88eb914b608b8631
 
 
 # Select species columns by excluding metadata/Plotdata
 c1spp <- analysis_data %>% select(-RowID, -PlotID, -PSU, -habitat, -Region)
 
-<<<<<<< HEAD
-regions <- read_excel(region_file,
-                      sheet = "PSU_C1-4 Sampled, C4-Scheduled",
-                      col_types = "text")
-
-# Keep only PSU and Region
-regions <- regions %>% select(PSU = `PSU...1`,
-                              Region) %>% distinct()
-
-# Examine region information
-table(regions$Region, useNA = "ifany")
-=======
 # ================================================================
 # 13. ENSURE SPECIES COLUMNS ARE NUMERIC
 # ================================================================
 c1spp[] <- lapply(c1spp, as.numeric)
->>>>>>> beee0f12a3164e8a92916d4c88eb914b608b8631
 
 
 # ================================================================

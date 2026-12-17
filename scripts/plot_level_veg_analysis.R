@@ -1,6 +1,6 @@
 
 
-# File name: vegetation_summary.R
+# File name: plot_level_veg_analysis.R
 # Author: Dan Gann
 # email: gannd@fiu.edu
 
@@ -200,7 +200,7 @@ veg_anl$Cycle <- substring(veg_anl$plot_cycle_sp,10,11)
   #   
   #   stats.df <- rbind(stats.df, c(PSU,soi,soi_mdl.stats$n,soi_mdl.stats$statistic,soi_mdl.stats$df,soi_mdl.stats$p))
   # }
-}
+# }   # closes the commented-out loop at line 161
 # # write stats summary table to file
 # write.csv(stats.df,paste0('./figures/SOI_trend_by_PSU/SOI_trend_PlotID_mdl',rgn,'.csv'))
 

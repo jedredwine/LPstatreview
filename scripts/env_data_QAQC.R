@@ -1,6 +1,6 @@
 # ==============================================================================
 
-# File Name: env_data_summary.R
+# File Name: env_data_QAQC.R
 # Author: Dan Gann
 # email: gannd@fiu.edu
 
@@ -19,7 +19,7 @@ library(ggplot2)
 { 
   # Inconsistency of habitat names
   # -999 for NA
-  # non-random PSUs -- 513 and 220?
+  # non-random PSUs -- 513 and 220? - 220 should be included in stat review
   # plots outside PSUs
   # water depth SD too high for local variability
   
@@ -85,9 +85,10 @@ nrow(env)
 table(is.na(env$X_NAD83))
 table(is.na(env$Y_NAD83))
 table(!is.na(env$EDEN_based_elev_cm))
+table(!is.na(env$PSUID))
 # ------------------------------------------------------------------------------
 # subset plots to final PSU list
-env <- env[env$PSU %in% psu_list,]
+env <- env[env$PSUID %in% psu_keep,]
 
 # check PSUs
 table(env$PSUID)
@@ -112,7 +113,7 @@ coord_test <- env %>%
             North_sd = sd(Y_NAD83))
 
 # write summary to csv
-write.csv(coord_test,'./analysis/plot_coordinate_consistency.csv')
+write.csv(coord_test,'./analysis/QAQC/plot_coordinate_consistency.csv')
 # ----------------------
 # convert to longform for plotting
 coord_test_lf <- coord_test[,c('PlotID_New','East_sd','North_sd')] %>%
@@ -131,7 +132,7 @@ plot.coord.sd <- ggplot(coord_test_lf[! is.na(coord_test_lf$value),], aes(x=vari
 ggsave("./figures/plot_coord_sd.jpg", plot = plot.coord.sd, width = 10, height = 5, dpi = 400, device = "jpeg")
 # ----------------------
 # summarize spatial consistency of plots within PSUs
-plot_psu_sp <- st_join(plot_sp,psu_sp,left=TRUE)
+plot_psu_sp <- st_join(plot_sp,psu_statrev,left=TRUE)
 
 # group by PSU and count points
 summary_plot_counts_PSU <- plot_psu_sp %>%
@@ -140,16 +141,16 @@ summary_plot_counts_PSU <- plot_psu_sp %>%
 print(summary_plot_counts_PSU, n=100)
 
 # write summary to csv
-write.csv(as.data.frame(summary_plot_counts_PSU)[,c("PSU_ID","point_count")],'./analysis/plot_psu_count.csv')
+write.csv(as.data.frame(summary_plot_counts_PSU)[,c("PSU_ID","point_count")],'./analysis/QAQC/plot_psu_count.csv')
 
 # identify plot outside of PSUs & write to file
 non_intersecting_pts <- plot_psu_sp %>% filter(is.na(PSU_ID))
 
 # write summary to csv
-write.csv(as.data.frame(non_intersecting_pts)[,c("C123Merged_EnvSNO","C123_Plot_SNO","PlotID_New","PSUID","Cycle.x","Cycle_Year")],'./analysis/plot_no_psu.csv')
+write.csv(as.data.frame(non_intersecting_pts)[,c("C123Merged_EnvSNO","C123_Plot_SNO","PlotID_New","PSUID","Cycle.x","Cycle_Year")],'./analysis/QAQC/plot_no_psu.csv')
 
 # summarize plots by PSU an Cycle
-write.csv(as.data.frame(table(non_intersecting_pts$PSUID)),'./analysis/plot_no_psu_count.csv')
+write.csv(as.data.frame(table(non_intersecting_pts$PSUID)),'./analysis/QAQC/plot_no_psu_count.csv')
 
 # ----------------------
 # identify plots in wrong PSUs & write to file
@@ -158,7 +159,7 @@ intersecting_pts <- plot_psu_sp %>% filter(!is.na(PSU_ID))
 plot_psu_sp_wrongPSU <- intersecting_pts[intersecting_pts$PSUID != intersecting_pts$PSU_ID,]
 
 # write summary to csv
-write.csv(as.data.frame(plot_psu_sp_wrongPSU)[,c("C123Merged_EnvSNO","C123_Plot_SNO","PlotID_New","PSU.x","PSU.y","Cycle.x","Cycle_Year")],'./analysis/plot_wrong_psu.csv')
+write.csv(as.data.frame(plot_psu_sp_wrongPSU)[,c("C123Merged_EnvSNO","C123_Plot_SNO","PlotID_New","PSU.x","PSU.y","Cycle.x","Cycle_Year")],'./analysis/QAQC/plot_wrong_psu.csv')
 }
 # ------------------------------------------------------------------------------
 
@@ -179,7 +180,7 @@ ele_test <- env %>%
             ele_range = max(EDEN_based_elev_cm, na.rm = TRUE) - min(EDEN_based_elev_cm, na.rm = TRUE))
 # ----------------------
 # write summary to csv
-write.csv(ele_test,'./analysis/plot_elevation_consistency.csv')
+write.csv(ele_test,'./analysis/QAQC/plot_elevation_consistency.csv')
 # ----------------------
 # plot standard deviations
 plot.elev.sd <- ggplot(ele_test[!is.na(ele_test$ele_sd),], aes(x='',y=ele_sd)) +
@@ -205,7 +206,7 @@ ele_test_c23 <- env[env$Cycle == "C2" | env$Cycle == "C3",] %>%
             ele_range = max(EDEN_based_elev_cm, na.rm = TRUE) - min(EDEN_based_elev_cm, na.rm = TRUE))
 # ----------------------
 # write summary to csv
-write.csv(ele_test_c23,'./analysis/plot_elevation_consistency_C2C3.csv')
+write.csv(ele_test_c23,'./analysis/QAQC/plot_elevation_consistency_C2C3.csv')
 # ----------------------
 # plot standard deviations
 plot.elev.c2c3.sd <- ggplot(ele_test_c23[!is.na(ele_test_c23$ele_sd),], aes(x='',y=ele_sd)) +

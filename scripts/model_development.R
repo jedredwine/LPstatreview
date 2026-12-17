@@ -1,4 +1,4 @@
-# File name: vegetation_summary.R
+# File name: model_development.R
 # Author: Dan Gann, with extensive modifications by Jed Redwine
 # email: gannd@fiu.edu, jredwine@fiu.edu
 
