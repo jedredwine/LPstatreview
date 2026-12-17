@@ -14,12 +14,15 @@ Plot → Cluster → PSU → Region, sampled in cycles C1, C2, C3 (5-year cycles
 - Habitat classes: `hab_25`, `hab_09`; functional groups (`FNCODE`): ridge, slough, transition
 - The current project (statistical review) uses 54 selected PSUs (see `scripts/__configuration.R`);
   their boundaries are in `data/spatial/PSU_statrev.shp`
+- Official plot locations and SSU identity: `data/raw_data/C123_Yr1_5_ALL_Plots_locations.xlsx`
+  (edit this, not the processed files); SSU boundaries: `data/spatial/SSU.shp` (16 per PSU)
 - Plot habitat (with corrected hab_25): `data/processed/C123_Yr1_5_ALL_Plots_locations_habs_smpl.csv`
 
 ## Pipeline (team-agreed)
 | Step | What | Scripts today (Phase 1 names) | Outputs |
 |---|---|---|---|
 | 0 Config | choose profile, PSU list, paths | `__configuration.R` | `cfg`, `psu_keep`, `psu_statrev`; on request `PSU_statrev.shp` + PSU maps |
+| 0b Locations | apply official plot locations + SSU identity to env data (config section 8) | `_prep_locations.R` | updated `data/processed/` env files, `analysis/QAQC/location_update_*` |
 | 1 QAQC | check and clean ALL data | `plot_QAQC.R`, `env_data_QAQC.R`, `_env_data_summary.R` | `analysis/QAQC/`, `data/processed/` |
 | 2 Organize | apply profile subset, build analysis data | `plot_level_veg_analysis_prep.R`, data-build part of `plot_level_veg_analysis_nlme.R` | `data/processed/vg_mdl.new.csv`, `tables/` |
 | 3 Models | model ladder, selection, summaries | `model_development.R`, `Model_summary_table.R`, indicator species scripts | `analysis/tests_models/`, `analysis/Indicator_Species_Analysis/`, `tables/` |
