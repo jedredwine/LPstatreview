@@ -24,6 +24,28 @@ profiles, this log and `CLAUDE.md`. No scripts renamed yet (Phase 2).
 
 ## Sampling design and data subsets
 
+**2026-12-16 — SSU layer adopted** (J. Redwine): `data/spatial/SSU.shp`, 848 SSUs = 16 per PSU
+for 53 PSUs (all review PSUs except P220); fields `PSU_ID`, `SSU_num` (1–16), `SSU_ID`
+(`P006_1`), `Band`, `Section`, `Area_ha`. Covers 100% of PSU area; 27 sliver overlaps
+(< 0.02 m²) along shared PSU edges, which do not affect plot counts.
+
+**2026-12-16 — Official plot locations** (J. Redwine):
+`data/raw_data/C123_Yr1_5_ALL_Plots_locations.xlsx` is the official record of plot
+locations (by cycle) and SSU identity (`SSU_ID`, `SSU_num`). The configuration (section 8,
+`scripts/_prep_locations.R`) applies it to `envData_cln.csv`, `envData_cln_2.csv` and
+`C123_Yr1_5_ALL_Plots_envData.csv` before QAQC, and writes
+`C123_Yr1_5_ALL_Plots_locations.csv`. The workbook stores coordinates rounded to whole
+metres, so a coordinate is replaced only if X or Y differs by more than 0.5 m (or is
+missing); sub-metre GPS precision is kept otherwise. First run: 384 moved + 11 filled in
+each envData_cln file, 492 moved in ALL_Plots_envData; all 13 changes > 100 m put plots
+back inside their own PSU. Log: `analysis/QAQC/location_update_log.csv`.
+
+**2026-12-16 — Designated SSU = workbook `SSU_num`.** `env_data_QAQC.R` compares each
+sampled plot location with its designated SSU. First result: 95.5% (C1), 95.9% (C2),
+97.9% (C3) of sampled plot locations are in their designated SSU; 6 in a different SSU;
+372 outside every review PSU (229 C1, 132 C2, 11 C3). Tables in `analysis/QAQC/ssu_*.csv`
+and `plot_ssu_*.csv`.
+
 **2026-12-14 — P220 added to the statistical review** (J. Redwine)
 P220 (WCA3B, Intensive) was missing from `C123_Yr1-5_PSU_Sampled.csv`; added. The review
 set is now 54 PSUs. `data/spatial/PSU_statrev.shp` (54 PSUs, written by the config) replaces
@@ -69,6 +91,10 @@ intercept and slope. Model of interest: (β₀ + u₀ᵣ) + (β₁ + γᵣ)X.
 
 ## Open issues (to resolve in Phase 1 follow-up / Phase 2)
 
+0. **Plot locations workbook:** P220 is not in it (its records keep old coordinates and have
+   no SSU) and P220 has no SSUs in `SSU.shp`; 246 plots have no SSU (mostly P026, P015,
+   P019, P030); P04524_C/E/N are in P045 but labelled `SSU_ID` P047_12; coordinates are
+   rounded to whole metres (check whether this was intended).
 1. **P220 has no plots in `..._locations_habs_smpl.csv`** (53 PSUs). Scripts that join plots
    to habitat (indicator species, `plot_level_veg_analysis_nlme.R`, `bayes_model.R`) will
    leave P220 out until its plots are added.

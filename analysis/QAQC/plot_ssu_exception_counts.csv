@@ -1,0 +1,8 @@
+"status","C1","C2","C3","Total"
+"correct SSU",7742,6158,6951,20851
+"wrong SSU",3,3,0,6
+"in PSU, outside SSUs",126,125,135,386
+"in another PSU",0,0,4,4
+"outside PSU",229,132,11,372
+"no coordinates",9,0,0,9
+"no designated SSU",1,0,0,1
